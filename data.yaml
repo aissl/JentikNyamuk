@@ -1,0 +1,12 @@
+# Dataset Configuration for YOLO26 / YOLOv8 Object Detection
+# Curated Stratified Mosquito Larvae Dataset (1,560 Images, 31,172 Annotations)
+# Split Ratio: 70% Train (1,092) : 15% Validation (234) : 15% Test (234)
+
+path: ./dataset
+train: train/images
+val: valid/images
+test: test/images
+
+# Classes
+nc: 1
+names: ['Mosquito Larvae']
