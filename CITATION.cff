@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this dataset or quality assurance scripts, please cite it as below."
+title: "Curated Stratified Mosquito Larvae Image Dataset for Automated Object Detection"
+version: 3.0.0
+date-released: 2026-12-24
+license: CC-BY-SA-4.0
+authors:
+  - family-names: "Saputra"
+    given-names: "Apep"
+    affiliation: "[Nama Universitas Anda]"
+  - family-names: "[Nama Belakang Penulis 2]"
+    given-names: "[Nama Depan Penulis 2]"
+    affiliation: "[Nama Universitas Anda]"
+doi: "[Isi Nomor DOI Zenodo Anda, misal: 10.5281/zenodo.1234567]"
+repository-code: "[Isi URL Repositori GitHub Anda]"
+keywords:
+  - mosquito larvae
+  - object detection
+  - dataset
+  - quality assurance
+  - YOLO26
+  - RF-DETR
