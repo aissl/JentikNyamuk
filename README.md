@@ -1,7 +1,7 @@
 # Curated Stratified Mosquito Larvae Image Dataset for Automated Object Detection
 
 [![License: CC BY-SA 4.0](https://shields.io)](https://creativecommons.org)
-[![DOI](https://zenodo.org)](https://doi.org)
+[![DOI](https://zenodo.org)](https://doi.org/10.5281/zenodo.25603146)
 [![Dataset](https://shields.io)](https://doi.org)
 [![Annotations](https://shields.io)](https://doi.org)
 
