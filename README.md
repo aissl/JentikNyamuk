@@ -1,7 +1,7 @@
 # Curated Stratified Mosquito Larvae Dataset (v3.0)
 
 [![License: CC BY-SA 4.0](https://shields.io)](https://creativecommons.org)
-[![DOI](https://zenodo.org)](https://doi.org)
+[![DOI](https://zenodo.org)](https://doi.org/10.5281/zenodo.25603147)
 
 ---
 
@@ -13,7 +13,7 @@
 * **Funding:** DRTPM Research Grant, Ministry of Education, Culture, Research, and Technology (Indonesia)
 * **License:** CC BY-SA 4.0 (2026)
 * **Archive DOI:** [https://doi.org](https://doi.org)
-* **Repository:** [https://github.com](https://github.com)
+* **Repository:** [https://github.com](https://github.com/aissl/JentikNyamuk)
 
 ### 2. Core Specifications & Stratification
 * **Scale:** 1,560 RGB images (1,559 positive, 1 verified null) and 31,172 bounding boxes (`0: Mosquito Larvae`).
@@ -44,7 +44,7 @@ Audited across **101 stratified images** comparing primary annotations (**856 bo
 ### 1. Identitas & Lisensi
 * **Tim Penulis:** Apep Indra Saputra, Mu'awiyatu Al-Laitsi, Rohmadi, Syifa' As-Salafiyah, Prantiastio (Institut Teknologi Muhammadiyah Sumatera).
 * **Pendanaan & Lisensi:** Hibah Penelitian DRTPM Kemendikbudristek (2026) — Lisensi **CC BY-SA 4.0**.
-* **Tautan Arsip:** Zenodo DOI [10.5281/zenodo.25603147](https://doi.org) | GitHub [aissl/JentikNyamuk](https://github.com).
+* **Tautan Arsip:** Zenodo DOI [10.5281/zenodo.25603147](https://doi.org/10.5281/zenodo.25603147) | GitHub [aissl/JentikNyamuk](https://github.com/aissl/JentikNyamuk).
 
 ### 2. Spesifikasi & Hasil Audit QA
 * **Komposisi Data:** 1.560 citra RGB (rata-rata 11,81 MP; median 3060 × 4080 px) dengan 31.172 label *bounding box* (0 *missing annotations*), dibagi 70% Train (1.092), 15% Val (234), dan 15% Test (234).
