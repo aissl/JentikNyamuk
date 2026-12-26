@@ -1,235 +1,162 @@
-#!/usr/bin/env python3
-"""
-Quality Assurance (QA) Verification Script for Stratified Mosquito Larvae Dataset
-Calculates:
-1. One-to-One Greedy Mean Spatial IoU between Primary and Audit Annotators
-2. Image-Level Object-Presence Consistency (Cohen's Kappa)
-3. Dataset Integrity Check (Missing or Malformed YOLO Annotations)
-
-Authors: Apep Indra Saputra, Mu'awiyatu Al-Laitsi, Rohmadi, Syifa' As-Salafiyah, Prantiastio
-Institution: Institut Teknologi Muhammadiyah Sumatera
-Dataset DOI: 10.5281/zenodo.25603147
-"""
-
-import os
-import glob
-import argparse
+import os, re, sys, zipfile
+from datetime import datetime
 import numpy as np
 
+def normalize_filename(fname):
+    """Menghapus hash acak Roboflow (.rf.xxxx) dan ekstensi gambar agar nama file konsisten."""
+    base = re.sub(r'\.rf\.[a-f0-9]+\.txt$', '', fname, flags=re.IGNORECASE)
+    base = re.sub(r'_(jpg|jpeg|png|bmp|webp)$', '', base, flags=re.IGNORECASE)
+    if base.lower().endswith('.txt'):
+        base = base[:-4]
+    return base
 
 def yolo_to_xyxy(box):
-    """Convert normalized YOLO [x_center, y_center, width, height] to [x1, y1, x2, y2]."""
     xc, yc, w, h = box
-    x1 = xc - (w / 2.0)
-    y1 = yc - (h / 2.0)
-    x2 = xc + (w / 2.0)
-    y2 = yc + (h / 2.0)
-    return [x1, y1, x2, y2]
-
+    return [xc - w/2.0, yc - h/2.0, xc + w/2.0, yc + h/2.0]
 
 def compute_iou(box_a, box_b):
-    """Compute Intersection over Union (IoU) between two [x1, y1, x2, y2] bounding boxes."""
     xa1, ya1, xa2, ya2 = yolo_to_xyxy(box_a)
     xb1, yb1, xb2, yb2 = yolo_to_xyxy(box_b)
+    iw = max(0.0, min(xa2, xb2) - max(xa1, xb1))
+    ih = max(0.0, min(ya2, yb2) - max(ya1, yb1))
+    inter = iw * ih
+    union = max(0.0, xa2-xa1)*max(0.0, ya2-ya1) + max(0.0, xb2-xb1)*max(0.0, yb2-yb1) - inter
+    return inter / union if union > 0.0 else 0.0
 
-    inter_x1 = max(xa1, xb1)
-    inter_y1 = max(ya1, yb1)
-    inter_x2 = min(xa2, xb2)
-    inter_y2 = min(ya2, yb2)
-
-    inter_w = max(0.0, inter_x2 - inter_x1)
-    inter_h = max(0.0, inter_y2 - inter_y1)
-    inter_area = inter_w * inter_h
-
-    area_a = max(0.0, xa2 - xa1) * max(0.0, ya2 - ya1)
-    area_b = max(0.0, xb2 - xb1) * max(0.0, yb2 - yb1)
-    union_area = area_a + area_b - inter_area
-
-    if union_area <= 0.0:
-        return 0.0
-    return inter_area / union_area
-
-
-def load_yolo_labels(label_path):
-    """Load bounding boxes from a YOLO format .txt file."""
+def parse_yolo_lines(lines):
     boxes = []
-    if not os.path.exists(label_path):
-        return boxes
-    with open(label_path, "r", encoding="utf-8") as f:
-        for line in f:
-            parts = line.strip().split()
-            if len(parts) >= 5:
-                coords = [float(x) for x in parts[1:5]]
-                boxes.append(coords)
+    for line in lines:
+        p = line.strip().split()
+        if len(p) >= 5:
+            try:
+                boxes.append([float(x) for x in p[1:5]])
+            except ValueError:
+                continue
     return boxes
 
+def load_labels_from_source(source_path):
+    """Membaca semua file label .txt baik dari file .zip maupun folder biasa."""
+    labels_dict = {}
+    ignore_files = {"classes.txt", "obj.names", "train.txt", "valid.txt", "test.txt"}
 
-def greedy_iou_matching(boxes_primary, boxes_audit, iou_threshold=0.50):
-    """
-    Perform one-to-one greedy IoU matching between primary and audit annotations.
-    Returns matched IoUs and count of unmatched/discrepant boxes.
-    """
-    if len(boxes_primary) == 0 and len(boxes_audit) == 0:
-        return [], 0
+    if os.path.isfile(source_path) and source_path.lower().endswith(".zip"):
+        with zipfile.ZipFile(source_path, "r") as zf:
+            for member in zf.namelist():
+                if member.endswith("/") or "__MACOSX" in member:
+                    continue
+                fname = os.path.basename(member)
+                if fname.lower().endswith(".txt") and fname.lower() not in ignore_files:
+                    norm_name = normalize_filename(fname)
+                    content = zf.read(member).decode("utf-8", errors="ignore").splitlines()
+                    labels_dict[norm_name] = parse_yolo_lines(content)
+    elif os.path.isdir(source_path):
+        for root, _, files in os.walk(source_path):
+            for fname in files:
+                if fname.lower().endswith(".txt") and fname.lower() not in ignore_files:
+                    norm_name = normalize_filename(fname)
+                    full_p = os.path.join(root, fname)
+                    with open(full_p, "r", encoding="utf-8", errors="ignore") as f:
+                        labels_dict[norm_name] = parse_yolo_lines(f.readlines())
+    return labels_dict
 
-    if len(boxes_primary) == 0 or len(boxes_audit) == 0:
-        return [], abs(len(boxes_primary) - len(boxes_audit))
+def greedy_iou_matching(bp, ba, thresh=0.50):
+    if not bp and not ba: return [], 0
+    if not bp or not ba: return [], abs(len(bp) - len(ba))
+    cands = []
+    for i, a in enumerate(bp):
+        for j, b in enumerate(ba):
+            iou = compute_iou(a, b)
+            if iou >= thresh:
+                cands.append((iou, i, j))
+    cands.sort(key=lambda x: x[0], reverse=True)
+    matched, up, ua = [], set(), set()
+    for iou, i, j in cands:
+        if i not in up and j not in ua:
+            up.add(i); ua.add(j); matched.append(iou)
+    return matched, (len(bp)-len(up)) + (len(ba)-len(ua))
 
-    iou_matrix = np.zeros((len(boxes_primary), len(boxes_audit)), dtype=np.float64)
-    for i, b_p in enumerate(boxes_primary):
-        for j, b_a in enumerate(boxes_audit):
-            iou_matrix[i, j] = compute_iou(b_p, b_a)
-
-    matched_ious = []
-    used_primary = set()
-    used_audit = set()
-
-    candidates = []
-    for i in range(len(boxes_primary)):
-        for j in range(len(boxes_audit)):
-            if iou_matrix[i, j] >= iou_threshold:
-                candidates.append((iou_matrix[i, j], i, j))
-    candidates.sort(key=lambda x: x[0], reverse=True)
-
-    for iou_val, i, j in candidates:
-        if i not in used_primary and j not in used_audit:
-            used_primary.add(i)
-            used_audit.add(j)
-            matched_ious.append(iou_val)
-
-    discrepancies = (len(boxes_primary) - len(used_primary)) + (len(boxes_audit) - len(used_audit))
-    return matched_ious, discrepancies
-
-
-def compute_cohens_kappa(y_primary, y_audit):
-    """Compute Cohen's Kappa for binary image-level presence agreement."""
-    assert len(y_primary) == len(y_audit), "Annotation lists must have equal length."
-    n = len(y_primary)
-    if n == 0:
-        return 0.0
-
-    tp = sum(1 for p, a in zip(y_primary, y_audit) if p == 1 and a == 1)
-    tn = sum(1 for p, a in zip(y_primary, y_audit) if p == 0 and a == 0)
-    fp = sum(1 for p, a in zip(y_primary, y_audit) if p == 1 and a == 0)
-    fn = sum(1 for p, a in zip(y_primary, y_audit) if p == 0 and a == 1)
-
+def compute_kappa(yp, ya):
+    n = len(yp)
+    if n == 0: return 0.0
+    tp = sum(1 for p, a in zip(yp, ya) if p==1 and a==1)
+    tn = sum(1 for p, a in zip(yp, ya) if p==0 and a==0)
+    fp = sum(1 for p, a in zip(yp, ya) if p==1 and a==0)
+    fn = sum(1 for p, a in zip(yp, ya) if p==0 and a==1)
     po = (tp + tn) / n
-    p_yes = ((tp + fp) / n) * ((tp + fn) / n)
-    p_no = ((fn + tn) / n) * ((fp + tn) / n)
-    pe = p_yes + p_no
+    pe = ((tp+fp)/n)*((tp+fn)/n) + ((fn+tn)/n)*((fp+tn)/n)
+    return 1.0 if pe == 1.0 else (po - pe) / (1.0 - pe)
 
-    if pe == 1.0:
-        return 1.0
-    return (po - pe) / (1.0 - pe)
+def main():
+    base = os.path.dirname(os.path.abspath(__file__))
+    os.chdir(base)
 
+    p_src = "Anonator1.zip" if os.path.exists("Anonator1.zip") else input("Path file/folder Anonator1: ").strip().strip('"')
+    a_src = "Anonator2.zip" if os.path.exists("Anonator2.zip") else input("Path file/folder Anonator2: ").strip().strip('"')
 
-def run_qa_audit(primary_dir, audit_dir, iou_threshold=0.50):
-    """Run full QA audit comparing primary labels against independent audit labels."""
-    primary_files = sorted(glob.glob(os.path.join(primary_dir, "*.txt")))
-    if not primary_files:
-        print(f"[ERROR] No .txt label files found in: {primary_dir}")
-        return
+    if not os.path.exists(p_src):
+        print(f"[ERROR] File/folder tidak ditemukan: {p_src}"); return
+    if not os.path.exists(a_src):
+        print(f"[ERROR] File/folder tidak ditemukan: {a_src}"); return
 
-    all_matched_ious = []
-    total_discrepancies = 0
-    total_primary_boxes = 0
-    total_audit_boxes = 0
-    presence_primary = []
-    presence_audit = []
+    dict_p = load_labels_from_source(p_src)
+    dict_a = load_labels_from_source(a_src)
 
-    for p_path in primary_files:
-        filename = os.path.basename(p_path)
-        a_path = os.path.join(audit_dir, filename)
+    if not dict_p:
+        print(f"[ERROR] Tidak ada file anotasi .txt di dalam {p_src}"); return
 
-        boxes_p = load_yolo_labels(p_path)
-        boxes_a = load_yolo_labels(a_path)
+    all_files = sorted(set(dict_p.keys()) | set(dict_a.keys()))
+    ious, disc, tp_box, ta_box, pp, pa, bad = [], 0, 0, 0, [], [], []
 
-        total_primary_boxes += len(boxes_p)
-        total_audit_boxes += len(boxes_a)
+    for fn in all_files:
+        bp = dict_p.get(fn, [])
+        ba = dict_a.get(fn, [])
+        tp_box += len(bp)
+        ta_box += len(ba)
+        pp.append(1 if bp else 0)
+        pa.append(1 if ba else 0)
+        m, d = greedy_iou_matching(bp, ba, 0.50)
+        ious.extend(m)
+        disc += d
+        if d > 0:
+            bad.append(f"  - {fn} (Anonator1: {len(bp)}, Anonator2: {len(ba)}, Selisih: {d})")
 
-        presence_primary.append(1 if len(boxes_p) > 0 else 0)
-        presence_audit.append(1 if len(boxes_a) > 0 else 0)
+    miou = float(np.mean(ious)) if ious else 0.0
+    siou = float(np.std(ious)) if ious else 0.0
+    kap = compute_kappa(pp, pa)
 
-        matched_ious, discrepancies = greedy_iou_matching(boxes_p, boxes_a, iou_threshold)
-        all_matched_ious.extend(matched_ious)
-        total_discrepancies += discrepancies
-
-    mean_iou = float(np.mean(all_matched_ious)) if all_matched_ious else 0.0
-    std_iou = float(np.std(all_matched_ious)) if all_matched_ious else 0.0
-    kappa = compute_cohens_kappa(presence_primary, presence_audit)
-
-    print("=" * 62)
-    print("MOSQUITO LARVAE DATASET - QUALITY ASSURANCE (QA) AUDIT REPORT")
-    print("=" * 62)
-    print(f"Audited Images                : {len(primary_files)}")
-    print(f"Primary Annotator Boxes       : {total_primary_boxes}")
-    print(f"Audit Annotator Boxes         : {total_audit_boxes}")
-    print(f"Matched Box Pairs (IoU>={iou_threshold:.2f}) : {len(all_matched_ious)}")
-    print(f"Discrepant Boxes (Adjudicated): {total_discrepancies}")
-    print("-" * 62)
-    print(f"Mean Spatial IoU              : {mean_iou:.4f} (SD: {std_iou:.4f}) [Target >= 0.70]")
-    print(f"Cohen's Kappa (Presence)      : {kappa:.4f} [Target >= 0.80]")
-    print("=" * 62)
-
-
-def check_dataset_integrity(images_dir, labels_dir):
-    """Verify 1-to-1 correspondence between images and YOLO label files."""
-    valid_exts = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
-    image_files = [
-        f for f in os.listdir(images_dir) if f.lower().endswith(valid_exts)
+    rep = [
+        "="*64,
+        "MOSQUITO LARVAE DATASET - QUALITY ASSURANCE (QA) AUDIT REPORT",
+        "="*64,
+        f"Timestamp                     : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        f"Primary Source                : {os.path.abspath(p_src)}",
+        f"Audit Source                  : {os.path.abspath(a_src)}",
+        "-"*64,
+        f"Audited Images                : {len(all_files)}",
+        f"Anonator1 Boxes (Primary)     : {tp_box}",
+        f"Anonator2 Boxes (Audit)       : {ta_box}",
+        f"Matched Box Pairs (IoU>=0.50) : {len(ious)}",
+        f"Discrepant Boxes (Adjudicated): {disc}",
+        "-"*64,
+        f"Mean Spatial IoU              : {miou:.4f} (SD: {siou:.4f}) [Target >= 0.70]",
+        f"Cohen's Kappa (Presence)      : {kap:.4f} [Target >= 0.80]",
+        "="*64
     ]
+    if bad:
+        rep.append("\nDAFTAR FILE DENGAN SELISIH KOTAK (PERLU ADJUDIKASI):")
+        rep.extend(bad)
+        rep.append("="*64)
 
-    missing_labels = []
-    total_boxes = 0
-
-    for img_file in image_files:
-        stem = os.path.splitext(img_file)[0]
-        lbl_path = os.path.join(labels_dir, f"{stem}.txt")
-        if not os.path.exists(lbl_path):
-            missing_labels.append(img_file)
-        else:
-            total_boxes += len(load_yolo_labels(lbl_path))
-
-    print("\n" + "=" * 62)
-    print("DATASET INTEGRITY VERIFICATION SUMMARY")
-    print("=" * 62)
-    print(f"Total Images Scanned          : {len(image_files)}")
-    print(f"Total Verified Bounding Boxes : {total_boxes}")
-    print(f"Missing Annotation Files      : {len(missing_labels)}")
-    print("=" * 62)
-
+    text = "\n".join(rep)
+    print("\n" + text)
+    out = os.path.join(base, "qa_audit_report.txt")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    print(f"\n[SUKSES] Laporan lengkap berhasil disimpan ke:\n{out}")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Run QA Audit (Mean Spatial IoU & Cohen's Kappa) for YOLO Labels."
-    )
-    parser.add_argument(
-        "--primary_dir",
-        type=str,
-        required=True,
-        help="Path to primary annotator YOLO .txt labels directory",
-    )
-    parser.add_argument(
-        "--audit_dir",
-        type=str,
-        required=True,
-        help="Path to independent audit YOLO .txt labels directory",
-    )
-    parser.add_argument(
-        "--images_dir",
-        type=str,
-        default=None,
-        help="Optional path to images directory for integrity check",
-    )
-    parser.add_argument(
-        "--iou_thresh",
-        type=float,
-        default=0.50,
-        help="Minimum IoU threshold for box pairing (default: 0.50)",
-    )
-
-    args = parser.parse_args()
-    run_qa_audit(args.primary_dir, args.audit_dir, args.iou_thresh)
-
-    if args.images_dir:
-        check_dataset_integrity(args.images_dir, args.primary_dir)
+    try:
+        main()
+    except Exception as e:
+        print(f"\n[ERROR]: {e}")
+    input("\nTekan ENTER untuk keluar...")
