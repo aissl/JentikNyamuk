@@ -1,106 +1,86 @@
-# Curated Stratified Mosquito Larvae Image Dataset for Automated Object Detection
+# Curated Stratified Mosquito Larvae Dataset (v3.0)
 
 [![License: CC BY-SA 4.0](https://shields.io)](https://creativecommons.org)
-[![DOI](https://zenodo.org)](https://doi.org/10.5281/zenodo.25603146)
-[![Dataset](https://zenodo.org)](https://doi.org/10.5281/zenodo.25603146)
-
+[![DOI](https://zenodo.org)](https://doi.org)
 
 ---
 
-## [EN] DATA CARD: CURATED STRATIFIED MOSQUITO LARVAE IMAGE DATASET
+## [EN] Data Card Overview
 
-### 1. General Information & Dataset Identity
-* **Dataset Name:** Curated Stratified Mosquito Larvae Image Dataset (`jentik-nyamuk-2`, Version 3.0)
-* **Authors / Copyright Holders:**
-  1. Apep Indra Saputra
-  2. Mu'awiyatu Al-Laitsi
-  3. Rohmadi
-  4. Syifa' As-Salafiyah
-  5. Prantiastio
-* **Affiliated Institution:** Institut Teknologi Muhammadiyah Sumatera, Indonesia
-* **Funding Source:** Research Grant from the Directorate of Research, Technology, and Community Service (DRTPM), Ministry of Education, Culture, Research, and Technology of the Republic of Indonesia
-* **Release Year:** 2026
-* **Distribution License:** Creative Commons Attribution-ShareAlike 4.0 International (**CC BY-SA 4.0**)
-* **Dataset DOI (Zenodo):** [https://doi.org](https://doi.org) (`10.5281/zenodo.25603147`)
-* **Code & Documentation Repository:** [https://github.com/aissl/JentikNyamuk](https://github.com/aissl/JentikNyamuk)
-* **Annotation Formats:** YOLO (*You Only Look Once* — normalized `.txt` files `[class_id, x_center, y_center, width, height]`) and COCO JSON
+### 1. Identity & Credits
+* **Authors:** Apep Indra Saputra, Mu'awiyatu Al-Laitsi, Rohmadi, Syifa' As-Salafiyah, Prantiastio
+* **Institution:** Institut Teknologi Muhammadiyah Sumatera, Indonesia
+* **Funding:** DRTPM Research Grant, Ministry of Education, Culture, Research, and Technology (Indonesia)
+* **License:** CC BY-SA 4.0 (2026)
+* **Archive DOI:** [https://doi.org](https://doi.org)
+* **Repository:** [https://github.com](https://github.com)
 
-### 2. Motivation & Research Context
-* **Problem Statement:** Controlling Dengue Hemorrhagic Fever (DHF) in tropical regions relies heavily on routine monitoring of the Larva-Free Index (*Angka Bebas Jentik*) in domestic water storage containers. Conventional manual visual inspection using flashlights is labor-intensive, subjective, prone to observer fatigue, and susceptible to high false-negative rates in turbid water or poorly illuminated environments.
-* **Primary Objective:** To provide an open-access, environmentally stratified, and quality-verified image dataset infrastructure for training and benchmarking real-time computer vision models for micro-scale biological object detection.
-* **Intended Users:** Computer vision and data-centric AI researchers, mobile/edge surveillance software developers, and public health agencies conducting automated vector monitoring.
+### 2. Core Specifications & Stratification
+* **Scale:** 1,560 RGB images (1,559 positive, 1 verified null) and 31,172 bounding boxes (`0: Mosquito Larvae`).
+* **Resolution:** Mean 11.81 MP (range 7.99–37.47 MP); median dimensions 3060 × 4080 px (75.3% portrait, 24.7% landscape).
+* **Density & Grid:** Average 20.0 targets/image; 50 × 50 spatial grid quartiles Q1=17, Median=48, Q3=75, Max=147 boxes/cell.
+* **Standard Split:** 70% Train (1,092) / 15% Validation (234) / 15% Test (234).
+* **3 × 3 × 3 Factorial Design (27 Strata):**
+  * **Container Color:** Light blue, yellow, dark/grey buckets.
+  * **Water Clarity:** Clear, moderately turbid, cloudy/organic water.
+  * **Lighting:** Bright daylight, indoor ambient, low-light/shadowed.
 
-### 3. Dataset Composition & Statistical Specifications
+### 3. Three-Layer Quality Assurance (QA) Audit
+Audited across **101 stratified images** comparing primary annotations (**856 boxes**) against independent audit annotations (**859 boxes**):
+* **Spatial Agreement:** Greedy one-to-one matching across **843 paired boxes** (IoU ≥ 0.50) reached a **Mean Spatial IoU of 0.9653 (SD: 0.0767)**, beating the ≥ 0.70 threshold.
+* **Presence Agreement:** Image-level larval presence scored **Cohen’s Kappa κ = 1.0000** (target ≥ 0.80).
+* **Adjudication:** All **29 discrepant boxes** were resolved by the Principal Investigator; automated checks verified **0 missing labels**.
 
-| Specification Parameter | Value / Description |
-| :--- | :--- |
-| **Total Curated Images** | **1,560 RGB images** (1,559 positive larval images + 1 verified negative/*null* example) |
-| **Total Object Annotations** | **31,172 bounding boxes** (0 missing annotations) |
-| **Target Class** | Single class (`0: Mosquito Larvae`) |
-| **Average Object Density** | **20.0 objects per image** |
-| **Spatial Heatmap Distribution (50 × 50 grid)** | Q1 = 17 \| Median = 48 \| Q3 = 75 \| Max = 147 bounding boxes/cell |
-| **Raw Image Resolution** | Mean **11.81 Megapixels** (range: 7.99 MP – 37.47 MP) |
-| **Median Dimensions & Orientation** | **3060 × 4080 pixels** (75.3% portrait/tall [1,175 images]; 24.7% landscape/wide [385 images]) |
-| **Standard Partitioning (Split)** | **70% Train** (1,092 images) : **15% Validation** (234 images) : **15% Test** (234 images) |
-
-#### Environmental Stratification Design (3 × 3 × 3 Factorial — 27 Strata)
-1. **Container Type / Color (3 levels):** Light blue plastic buckets, yellow plastic buckets, and dark/grey containers.
-2. **Water Turbidity Level (3 levels):** Clear water, moderately turbid water, and organic/cloudy water.
-3. **Illumination Condition (3 levels):** Bright natural daylight, indoor ambient lighting, and low-light/shadowed conditions.
-
-### 4. Annotation Protocol & Layered Quality Assurance (QA)
-Every visible mosquito larva was annotated using tight bounding boxes enclosing its complete anatomical morphology (head, thorax, abdomen, and respiratory siphon). Labeling reliability was verified through a **Three-Layer Quality Assurance (QA) Protocol** on a stratified audit subset of **100 images** (858 candidate annotations):
-1. **Spatial Agreement (Mean Spatial IoU):** One-to-one greedy IoU matching across **827 paired bounding boxes** yielded a **Mean Spatial IoU of 0.9609** (exceeding the ≥ 0.70 project reliability threshold).
-2. **Object-Presence Consistency (Cohen’s Kappa):** Image-level agreement regarding larval presence achieved a **Cohen’s Kappa of κ = 1.0000** (surpassing the ≥ 0.80 benchmark).
-3. **Expert Adjudication & Automated Integrity Check:** All **31 discrepant bounding boxes** (3.61% of audited instances) were reviewed and resolved via Principal Investigator adjudication, and automated diagnostic checks confirmed **0 missing annotations** across all 1,560 images.
-
-### 5. Baseline Benchmark Results
-
-| Dataset Scale & Version | Split Ratio | Model Architecture | Native Input | Optimal Conf. | Val mAP@50 | Test mAP@50 | Precision | Recall | F1 Score |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Pilot Subset (100 images) | 70:15:15 | YOLO26s (CNN) | 640 × 640 | 44.0% | 79.00% | 81.00% | 81.10% | 78.50% | 79.80% |
-| **Full Dataset (1,560 images)** | **70:15:15** | **YOLO26n (Nano CNN)** | **640 × 640** | **25.0%** | **89.00%** | **90.00%** | **80.60%** | **83.20%** | **81.90%** |
-| Full Dataset (1,560 images) | 70:20:10 | YOLO26s (Small CNN) | 640 × 640 | 29.0% | — | 83.00% | 83.60% | 80.00% | 81.80% |
-| Full Dataset (1,560 images) | 70:20:10 | RF-DETR Small (ViT) | 512 × 512 | 40.0% | — | 88.50% | 83.40% | 87.10% | 85.20% |
+### 4. Baseline Detection Benchmarks
+* **Pilot Subset (100 imgs, 70:15:15) — YOLO26s (640px, conf 44%):** Val mAP@50 = 79.0%, Test mAP@50 = 81.0%, P = 81.1%, R = 78.5%, F1 = 79.8%.
+* **Full Dataset (1,560 imgs, 70:15:15) — YOLO26n (640px, conf 25%):** Val mAP@50 = 89.0%, Test mAP@50 = 90.0%, P = 80.6%, R = 83.2%, F1 = 81.9%.
+* **Full Dataset (1,560 imgs, 70:20:10) — YOLO26s (640px, conf 29%):** Test mAP@50 = 83.0%, P = 83.6%, R = 80.0%, F1 = 81.8%.
+* **Full Dataset (1,560 imgs, 70:20:10) — RF-DETR Small (512px, conf 40%):** Test mAP@50 = 88.5%, P = 83.4%, R = 87.1%, F1 = 85.2%.
 
 ---
 
-## [ID] DATA CARD: DATASET CITRA JENTIK NYAMUK TERSTRATIFIKASI UNTUK DETEKSI OBJEK OTOMATIS
+## [ID] Ringkasan Data Card
 
-### 1. Informasi Umum & Identitas Dataset
-* **Nama Dataset:** Dataset Citra Jentik Nyamuk Terstratifikasi (`jentik-nyamuk-2`, Versi 3.0)
-* **Tim Penulis / Pemilik Hak Cipta:**
-  1. Apep Indra Saputra
-  2. Mu'awiyatu Al-Laitsi
-  3. Rohmadi
-  4. Syifa' As-Salafiyah
-  5. Prantiastio
-* **Institusi Afiliasi:** Institut Teknologi Muhammadiyah Sumatera, Indonesia
-* **Sumber Pendanaan:** Hibah Penelitian Direktorat Riset, Teknologi, dan Pengabdian kepada Masyarakat (DRTPM), Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi Republik Indonesia
-* **Tahun Rilis:** 2026
-* **Lisensi Distribusi:** Creative Commons Attribution-ShareAlike 4.0 International (**CC BY-SA 4.0**)
-* **DOI Dataset (Zenodo):** [https://doi.org](https://doi.org) (`10.5281/zenodo.25603147`)
-* **Repositori Kode & Dokumentasi:** [https://github.com/aissl/JentikNyamuk](https://github.com/aissl/JentikNyamuk)
+### 1. Identitas & Lisensi
+* **Tim Penulis:** Apep Indra Saputra, Mu'awiyatu Al-Laitsi, Rohmadi, Syifa' As-Salafiyah, Prantiastio (Institut Teknologi Muhammadiyah Sumatera).
+* **Pendanaan & Lisensi:** Hibah Penelitian DRTPM Kemendikbudristek (2026) — Lisensi **CC BY-SA 4.0**.
+* **Tautan Arsip:** Zenodo DOI [10.5281/zenodo.25603147](https://doi.org) | GitHub [aissl/JentikNyamuk](https://github.com).
 
-### 2. Ringkasan Komposisi & Protokol Quality Assurance (QA)
-* **Total Citra & Anotasi:** **1.560 citra RGB** beresolusi tinggi (rata-rata 11,81 MP; median 3060 × 4080 piksel) dengan **31.172 anotasi *bounding box*** kelas tunggal (`Mosquito Larvae`) dan **0 *missing annotations***.
-* **Desain Stratifikasi Lingkungan:** Faktorial 3 × 3 × 3 (27 kombinasi: 3 warna wadah [biru muda, kuning, gelap], 3 tingkat kekeruhan air [jernih, agak keruh, keruh organik], dan 3 kondisi pencahayaan [terang alami, *indoor*, redup/berbayang]).
-* **Pembagian Standar (*Dataset Split*):** **70% Train** (1.092 citra) : **15% Validation** (234 citra) : **15% Test** (234 citra).
-* **Hasil Audit QA 3 Lapis (100 Citra Audit):**
-  * **Mean Spatial IoU:** **0,9609** pada 827 pasangan *bounding box* (target proposal ≥ 0,70).
-  * **Cohen’s Kappa (κ):** **1,0000** untuk konsistensi kehadiran objek (target proposal ≥ 0,80).
-  * **Adjudikasi Pakar:** Penyelesaian **31 objek *disagreement*** (3,61%) oleh Peneliti Utama.
+### 2. Spesifikasi & Hasil Audit QA
+* **Komposisi Data:** 1.560 citra RGB (rata-rata 11,81 MP; median 3060 × 4080 px) dengan 31.172 label *bounding box* (0 *missing annotations*), dibagi 70% Train (1.092), 15% Val (234), dan 15% Test (234).
+* **Desain Stratifikasi:** 27 kombinasi kondisi lingkungan (3 warna wadah × 3 tingkat kekeruhan air × 3 kondisi pencahayaan).
+* **Audit QA 3 Lapis (101 Citra — 856 Box Primer vs. 859 Box Audit):**
+  * **Mean Spatial IoU:** **0,9653 (SD: 0,0767)** pada **843 pasangan box** (target ≥ 0,70).
+  * **Cohen’s Kappa:** **κ = 1,0000** untuk konsistensi kehadiran objek (target ≥ 0,80).
+  * **Adjudikasi Pakar:** Penyelesaian **29 box *disagreement*** oleh Peneliti Utama.
 
 ---
 
-## Repository Structure / Struktur Repositori
+## Repository Layout / Struktur Folder
 
 ```text
 JentikNyamuk/
-├── README.md          # Bilingual Data Card & Documentation
+├── README.md          # Bilingual Data Card
 ├── CITATION.cff       # GitHub Citation Metadata
-├── LICENSE.txt        # CC BY-SA 4.0 License Text
-├── data.yaml          # YOLO Dataset Configuration (70:15:15 split)
+├── LICENSE.txt        # CC BY-SA 4.0 License
+├── data.yaml          # YOLO Configuration (70:15:15)
 ├── scripts/
-│   └── hitung_qa.py   # Python Script for Mean Spatial IoU & Cohen's Kappa Audit
-└── sample_dataset/    # Sample images and YOLO .txt labels
+│   └── hitung_qa.py   # IoU & Kappa QA Audit Script
+└── sample_dataset/    # Sample RGB Images & YOLO Labels
+```
+
+---
+
+## Citation / Cara Sitasi
+
+```bibtex
+@dataset{saputra2026mosquito,
+  author    = {Saputra, Apep Indra and Al-Laitsi, Mu'awiyatu and Rohmadi and As-Salafiyah, Syifa' and Prantiastio},
+  title     = {Curated Stratified Mosquito Larvae Image Dataset for Automated Object Detection},
+  year      = {2026},
+  publisher = {Zenodo},
+  version   = {3.0},
+  doi       = {10.5281/zenodo.25603147},
+  url       = {https://doi.org}
+}
+```
