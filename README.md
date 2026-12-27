@@ -1,4 +1,4 @@
-# JentikNyamuk | Mosquito larva detection and annotation quality
+# Curated Stratified Mosquito Larvae Image Dataset
 
 [Dataset on Zenodo](https://doi.org/10.5281/zenodo.25603146) · [Reproduce the audit](#reproduce-the-audit) · [Detection benchmarks](#detection-benchmarks) · [Citation](#citation)
 
